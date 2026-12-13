@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -88,19 +89,22 @@ public class WaypointRenderer {
         if (isPointedAt) {
             Font font = client.font;
             int elevateBy = -19;
-            int textColor = (int) (255.0F * fade) << 24 | 13421772;
-            collector.submitText(
-                    poseStack,
-                    -font.width(name) / 2f,
-                    elevateBy,
-                    Component.literal(name).getVisualOrderText(),
-                    false,
-                    Font.DisplayMode.SEE_THROUGH,
-                    FULL_BRIGHT,
-                    textColor,
-                    0,
-                    0
-            );
+            int alpha = (int) (255.0F * fade) << 24;
+            int textColor = alpha | 0xFFFFFF;
+            int outlineColor = alpha | 0x000000;
+            FormattedCharSequence text = Component.literal(name).getVisualOrderText();
+            float x = -font.width(name) / 2f;
+
+            for (int ox = -1; ox <= 1; ox++) {
+                for (int oy = -1; oy <= 1; oy++) {
+                    if (ox == 0 && oy == 0) continue;
+                    collector.submitText(poseStack, x + ox, elevateBy + oy, text, false,
+                            Font.DisplayMode.SEE_THROUGH, FULL_BRIGHT, outlineColor, 0, 0);
+                }
+            }
+
+            collector.submitText(poseStack, x, elevateBy, text, false,
+                    Font.DisplayMode.SEE_THROUGH, FULL_BRIGHT, textColor, 0, 0);
         }
 
         poseStack.popPose();
