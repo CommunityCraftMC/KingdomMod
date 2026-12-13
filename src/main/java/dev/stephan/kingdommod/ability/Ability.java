@@ -1,11 +1,12 @@
 package dev.stephan.kingdommod.ability;
 
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 public class Ability {
 
     public final String id;
-    public final ItemStack hudItem;
+    public final Item hudItemType;
     public final String abilityName;
     public final int maxCooldownTicks;
     public int cooldownTicks = 0;
@@ -13,14 +14,21 @@ public class Ability {
     public int hudY;
     public final TriggerType trigger;
 
-    public Ability(String id, ItemStack hudItem, String abilityName, int maxCooldownTicks, int hudX, int hudY, TriggerType trigger) {
+    private ItemStack hudItem;
+
+    public Ability(String id, Item hudItemType, String abilityName, int maxCooldownTicks, int hudX, int hudY, TriggerType trigger) {
         this.id = id;
-        this.hudItem = hudItem.copy();
+        this.hudItemType = hudItemType;
         this.abilityName = abilityName;
         this.maxCooldownTicks = maxCooldownTicks;
         this.hudX = hudX;
         this.hudY = hudY;
         this.trigger = trigger;
+    }
+
+    public ItemStack getHudItem() {
+        if (hudItem == null) hudItem = new ItemStack(hudItemType);
+        return hudItem;
     }
 
     public void tick() {

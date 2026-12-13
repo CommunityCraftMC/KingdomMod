@@ -1,8 +1,8 @@
 package dev.stephan.kingdommod.waypoint;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,29 +12,29 @@ public class FollowManager {
     private static final List<String> followers = new ArrayList<>();
 
     public static void followPlayer(String ign) {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client.player == null) return;
 
         followers.add(ign);
-        client.player.sendMessage(Text.literal("Now following: " + ign).formatted(Formatting.GREEN), false);
+        client.player.sendSystemMessage(Component.literal("Now following: " + ign).withStyle(ChatFormatting.GREEN));
     }
 
     public static void unfollowPlayer(String ign) {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client.player == null) return;
 
         followers.remove(ign);
         WaypointRenderer.followWaypoints.removeIf(wp -> wp.getPlayerName().equals(ign));
-        client.player.sendMessage(Text.literal("Stopped following: " + ign).formatted(Formatting.GREEN), false);
+        client.player.sendSystemMessage(Component.literal("Stopped following: " + ign).withStyle(ChatFormatting.GREEN));
     }
 
     public static void unfollowAllPlayers() {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client.player == null) return;
 
         followers.clear();
         WaypointRenderer.followWaypoints.clear();
-        client.player.sendMessage(Text.literal("Cleared following list").formatted(Formatting.GREEN), false);
+        client.player.sendSystemMessage(Component.literal("Cleared following list").withStyle(ChatFormatting.GREEN));
     }
 
     public static boolean isFollowing(String ign) {

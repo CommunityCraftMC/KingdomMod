@@ -5,12 +5,12 @@ import dev.stephan.kingdommod.KingdomMod;
 import dev.stephan.kingdommod.waypoint.FollowManager;
 import dev.stephan.kingdommod.waypoint.Waypoint;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.text.Text;
-import net.minecraft.util.Uuids;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.chat.Component;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -28,7 +28,7 @@ public class CoordinateHandler {
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> handleCoordinateMessage(message));
     }
 
-    public static void handleCoordinateMessage(Text message) {
+    public static void handleCoordinateMessage(Component message) {
         String raw = message.getString();
         Matcher matcher = COORD_PATTERN.matcher(raw);
         if (!matcher.find()) return;
@@ -64,25 +64,25 @@ public class CoordinateHandler {
     }
 
     public static GameProfile getProfile(String name) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        ClientPlayNetworkHandler networkHandler = client.getNetworkHandler();
+        Minecraft client = Minecraft.getInstance();
+        ClientPacketListener connection = client.getConnection();
 
-        if (networkHandler != null) {
-            for (PlayerListEntry entry : networkHandler.getPlayerList()) {
-                if (entry.getProfile().getName().equalsIgnoreCase(name)) return entry.getProfile();
+        if (connection != null) {
+            for (PlayerInfo entry : connection.getOnlinePlayers()) {
+                if (entry.getProfile().name().equalsIgnoreCase(name)) return entry.getProfile();
             }
         }
-        return new GameProfile(Uuids.getOfflinePlayerUuid(name), name);
+        return new GameProfile(UUIDUtil.createOfflinePlayerUUID(name), name);
     }
 
     public static void sendCoordinates() {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client.player == null) return;
 
         double x = client.player.getX();
         double y = client.player.getY();
         double z = client.player.getZ();
         String message = String.format("[x:%d, y:%d, z:%d]", Math.round(x), Math.round(y), Math.round(z));
-        client.player.networkHandler.sendChatMessage(message);
+        client.player.connection.sendChat(message);
     }
 }

@@ -2,11 +2,11 @@ package dev.stephan.kingdommod.Handlers;
 
 import dev.stephan.kingdommod.KingdomMod;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
 
 public class SwimHandler {
 
@@ -14,25 +14,25 @@ public class SwimHandler {
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
     }
 
-    private void onTick(MinecraftClient client) {
-        ClientWorld world = client.world;
-        if (world == null || !KingdomMod.config.SwimAnimation) return;
+    private void onTick(Minecraft client) {
+        ClientLevel level = client.level;
+        if (level == null || !KingdomMod.config.SwimAnimation) return;
 
-        ClientPlayNetworkHandler networkHandler = client.getNetworkHandler();
-        String serverAddress = networkHandler != null && networkHandler.getServerInfo() != null
-                ? networkHandler.getServerInfo().address
+        ClientPacketListener connection = client.getConnection();
+        String serverAddress = connection != null && connection.getServerData() != null
+                ? connection.getServerData().ip
                 : "localhost";
 
         if (serverAddress != null && (serverAddress.endsWith("communitycraft.nl") || "localhost".equalsIgnoreCase(serverAddress))) {
-            disableSwimming(world);
+            disableSwimming(level);
         }
     }
 
-    private static void disableSwimming(ClientWorld world) {
-        for (PlayerEntity player : world.getPlayers()) {
+    private static void disableSwimming(ClientLevel level) {
+        for (Player player : level.players()) {
             if (player.isSwimming()) {
                 player.setSwimming(false);
-                player.setPose(EntityPose.STANDING);
+                player.setPose(Pose.STANDING);
             }
         }
     }

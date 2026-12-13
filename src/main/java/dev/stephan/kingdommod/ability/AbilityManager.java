@@ -2,21 +2,22 @@ package dev.stephan.kingdommod.ability;
 
 import dev.stephan.kingdommod.KingdomMod;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudLayerRegistrationCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.IdentifiedLayer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.LoreComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.projectile.ArrowEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Box;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.phys.AABB;
 
-import java.awt.*;
+import java.awt.Color;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -25,8 +26,12 @@ import java.util.Optional;
 
 public class AbilityManager {
 
+    private static final EquipmentSlot[] ARMOR_SLOTS = {
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+
     public static final List<Ability> ABILITIES = new ArrayList<>();
-    public static final Map<Integer, Box> trackedArrows = new HashMap<>();
+    public static final Map<Integer, AABB> trackedArrows = new HashMap<>();
 
     public static void addAbility(Ability ability) {
         ABILITIES.add(ability);
@@ -35,10 +40,10 @@ public class AbilityManager {
     public static Optional<String> getAbilityName(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return Optional.empty();
 
-        LoreComponent lore = stack.get(DataComponentTypes.LORE);
+        ItemLore lore = stack.get(DataComponents.LORE);
         if (lore == null) return Optional.empty();
 
-        for (Text line : lore.lines()) {
+        for (Component line : lore.lines()) {
             String plain = line.getString();
             if (plain.startsWith("Ability:")) {
                 String abilityName = plain.substring("Ability:".length()).trim();
@@ -58,36 +63,37 @@ public class AbilityManager {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) return;
 
-            ItemStack held = client.player.getMainHandStack();
+            ItemStack held = client.player.getMainHandItem();
             AbilityManager.tickAll();
 
-            boolean leftClickPressed = client.options.attackKey.isPressed();
-            boolean rightClickPressed = client.options.useKey.isPressed();
+            boolean leftClickPressed = client.options.keyAttack.isDown();
+            boolean rightClickPressed = client.options.keyUse.isDown();
 
             AbilityManager.tryActivate(client, held, leftClickPressed, rightClickPressed);
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.world == null || client.player == null) return;
+            if (client.level == null || client.player == null) return;
 
-            client.world.getEntitiesByClass(ArrowEntity.class,
-                    client.player.getBoundingBox().expand(128),
+            client.level.getEntitiesOfClass(Arrow.class,
+                    client.player.getBoundingBox().inflate(128),
                     arrow -> {
                         Entity owner = arrow.getOwner();
-                        return owner != null && owner.getUuid().equals(client.player.getUuid());
+                        return owner != null && owner.getUUID().equals(client.player.getUUID());
                     }
-            ).forEach(arrow -> trackedArrows.put(arrow.getId(), arrow.getBoundingBox().expand(1.1)));
+            ).forEach(arrow -> trackedArrows.put(arrow.getId(), arrow.getBoundingBox().inflate(1.1)));
 
             trackedArrows.keySet()
-                    .removeIf(id -> client.world.getEntityById(id) == null);
+                    .removeIf(id -> client.level.getEntity(id) == null);
         });
 
-        HudLayerRegistrationCallback.EVENT.register(layeredDrawer -> layeredDrawer.attachLayerAfter(
-                IdentifiedLayer.MISC_OVERLAYS,
-                Identifier.of("kingdommod", "ability_cooldowns"),
-                (context, tickDelta) -> {
+        HudElementRegistry.attachElementAfter(
+                VanillaHudElements.MISC_OVERLAYS,
+                Identifier.fromNamespaceAndPath("kingdommod", "ability_cooldowns"),
+                (graphics, deltaTracker) -> {
                     if (!KingdomMod.config.ShowAbilityCooldown) return;
-                    MinecraftClient mc = MinecraftClient.getInstance();
+
+                    Minecraft mc = Minecraft.getInstance();
                     if (mc.player == null) return;
 
                     int backgroundColor = new Color(220, 220, 220, 100).getRGB();
@@ -95,20 +101,31 @@ public class AbilityManager {
                     int progressColor = new Color(120, 255, 120, 80).getRGB();
 
                     for (Ability ability : AbilityManager.ABILITIES) {
-                        boolean hasItem = mc.player.getInventory().main.stream()
+                        boolean hasItem = mc.player.getInventory().getNonEquipmentItems().stream()
                                 .anyMatch(s -> !s.isEmpty() && hasAbility(s, ability.abilityName));
 
                         if (!hasItem) continue;
 
-                        ItemStack stack = ability.hudItem.copy();
+                        ItemStack stack = ability.getHudItem().copy();
                         int percent = ability.cooldownTicks / 20;
 
                         if (percent > 0) {
-                            AbilityRenderer.drawAbilityCooldown(context, ability, stack, backgroundColor, ringColor, progressColor, 14, 16, 2, percent);
+                            AbilityRenderer.drawAbilityCooldown(
+                                    graphics,
+                                    ability,
+                                    stack,
+                                    backgroundColor,
+                                    ringColor,
+                                    progressColor,
+                                    14,
+                                    16,
+                                    2,
+                                    percent
+                            );
                         }
                     }
                 }
-        ));
+        );
 
         register(
                 "molten_battle_axe",
@@ -134,7 +151,7 @@ public class AbilityManager {
     private static void register(String id, Item item, String abilityName, int cooldown, int x, int y, TriggerType trigger) {
         Ability ability = new Ability(
                 id,
-                new ItemStack(item),
+                item,
                 abilityName,
                 cooldown,
                 x,
@@ -154,7 +171,7 @@ public class AbilityManager {
         }
     }
 
-    public static void tryActivate(MinecraftClient client, ItemStack held, boolean leftClickPressed, boolean rightClickPressed) {
+    public static void tryActivate(Minecraft client, ItemStack held, boolean leftClickPressed, boolean rightClickPressed) {
         if (client.player == null) return;
 
         for (Ability ability : ABILITIES) {
@@ -172,17 +189,18 @@ public class AbilityManager {
                 }
                 case SNEAK -> {
                     boolean hasAbilityArmor = false;
-                    for (ItemStack armorStack : client.player.getInventory().armor) {
-                        if (armorStack != null && hasAbility(armorStack, ability.abilityName)) {
+                    for (EquipmentSlot slot : ARMOR_SLOTS) {
+                        if (hasAbility(client.player.getItemBySlot(slot), ability.abilityName)) {
                             hasAbilityArmor = true;
                             break;
                         }
                     }
 
-                    if (client.options.sneakKey.isPressed() && hasAbilityArmor) {
+                    if (client.options.keyShift.isDown() && hasAbilityArmor) {
                         ability.tryActivate();
                     }
                 }
+                default -> { }
             }
         }
     }

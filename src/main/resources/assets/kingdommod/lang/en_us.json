@@ -4,6 +4,10 @@
   "text.autoconfig.kingdommod.option.ShowRepairCost": "Show Repair Cost Showing",
   "text.autoconfig.kingdommod.option.AutoFollow": "Auto Follow",
   "text.autoconfig.kingdommod.option.FollowWaypointScale": "Waypoint Scale",
-  "text.autoconfig.kingdommod.option.ShowAbilityCooldown": "Show Cooldown Displays"
+  "text.autoconfig.kingdommod.option.ShowAbilityCooldown": "Show Cooldown Displays",
 
+  "key.category.kingdommod.communitycraft": "CommunityCraft",
+  "key.kingdommod.send_coords": "Coords in chat",
+  "key.kingdommod.clear_waypoints": "Remove all heads",
+  "key.kingdommod.edit_hud": "Open HUD Gui"
 }

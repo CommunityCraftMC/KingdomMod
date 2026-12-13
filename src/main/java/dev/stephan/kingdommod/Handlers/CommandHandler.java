@@ -3,10 +3,10 @@ package dev.stephan.kingdommod.Handlers;
 import com.mojang.brigadier.arguments.StringArgumentType;
 
 import dev.stephan.kingdommod.waypoint.FollowManager;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.command.CommandSource;
+import net.minecraft.client.Minecraft;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 import java.util.Collections;
 import java.util.List;
@@ -14,21 +14,21 @@ import java.util.List;
 public class CommandHandler {
 
     public void registerCommands() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, dedicated) -> {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 
-            dispatcher.register(ClientCommandManager.literal("follow")
-                            .then(ClientCommandManager.argument("player", StringArgumentType.word())
+            dispatcher.register(ClientCommands.literal("follow")
+                            .then(ClientCommands.argument("player", StringArgumentType.word())
                                     .suggests((context, builder) -> {
-                                        MinecraftClient client = MinecraftClient.getInstance();
-                                        if (client.getNetworkHandler() != null) {
-                                            List<String> playerNames = client.getNetworkHandler()
-                                                    .getPlayerList()
+                                        Minecraft client = Minecraft.getInstance();
+                                        if (client.getConnection() != null) {
+                                            List<String> playerNames = client.getConnection()
+                                                    .getOnlinePlayers()
                                                     .stream()
-                                                    .map(entry -> entry.getProfile().getName())
+                                                    .map(entry -> entry.getProfile().name())
                                                     .toList();
-                                            return CommandSource.suggestMatching(playerNames, builder);
+                                            return SharedSuggestionProvider.suggest(playerNames, builder);
                                         }
-                                        return CommandSource.suggestMatching(Collections.emptyList(), builder);
+                                        return SharedSuggestionProvider.suggest(Collections.emptyList(), builder);
                                     })
                                     .executes(context -> {
                                         String ign = StringArgumentType.getString(context, "player");
@@ -39,8 +39,8 @@ public class CommandHandler {
             );
 
 
-            dispatcher.register(ClientCommandManager.literal("unfollow")
-                            .then(ClientCommandManager.argument("ign", StringArgumentType.string())
+            dispatcher.register(ClientCommands.literal("unfollow")
+                            .then(ClientCommands.argument("ign", StringArgumentType.string())
                                     .suggests((context, builder) -> {
                                         FollowManager.getFollowers().forEach(builder::suggest);
                                         return builder.buildFuture();
@@ -53,7 +53,7 @@ public class CommandHandler {
                             )
             );
 
-            dispatcher.register(ClientCommandManager.literal("unfollowall")
+            dispatcher.register(ClientCommands.literal("unfollowall")
                     .executes(context -> {
                         FollowManager.unfollowAllPlayers();
                         return 1;
