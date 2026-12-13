@@ -16,6 +16,7 @@ public class KingdomModConfig implements ConfigData {
     public boolean AutoFollow = false;
     @ConfigEntry.BoundedDiscrete(min = 10, max = 500)
     public int FollowWaypointScale = 100;
+    public String CoordsPrefix = "";
 
     @ConfigEntry.Gui.Excluded
     public Map<String, HudPos> abilityHudPositions = new HashMap<>();

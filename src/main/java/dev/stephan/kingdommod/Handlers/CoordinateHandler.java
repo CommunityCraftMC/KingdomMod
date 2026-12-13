@@ -83,6 +83,8 @@ public class CoordinateHandler {
         double y = client.player.getY();
         double z = client.player.getZ();
         String message = String.format("[x:%d, y:%d, z:%d]", Math.round(x), Math.round(y), Math.round(z));
+        String prefix = KingdomMod.config.CoordsPrefix == null ? "" : KingdomMod.config.CoordsPrefix.trim();
+        if (!prefix.isEmpty()) message = prefix + " " + message;
         client.player.connection.sendChat(message);
     }
 }

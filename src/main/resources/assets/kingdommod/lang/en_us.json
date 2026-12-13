@@ -5,6 +5,7 @@
   "text.autoconfig.kingdommod.option.AutoFollow": "Auto Follow",
   "text.autoconfig.kingdommod.option.FollowWaypointScale": "Waypoint Scale",
   "text.autoconfig.kingdommod.option.ShowAbilityCooldown": "Show Cooldown Displays",
+  "text.autoconfig.kingdommod.option.CoordsPrefix": "Coords Message Prefix",
 
   "key.category.kingdommod.communitycraft": "CommunityCraft",
   "key.kingdommod.send_coords": "Coords in chat",
